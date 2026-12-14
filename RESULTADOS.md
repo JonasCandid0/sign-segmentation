@@ -92,3 +92,30 @@ No limiar do artigo, a regra equivale a um limiar comum (sem efeito); com limiar
 DECISÕES PRÓPRIAS:
 1. Levar a função como decodificador, com limiar escolhido em validação (nunca no teste).
 2. Testá-la na cabeça de categorias (multiclasse) do modelo final, onde a regra do rótulo repetido tem efeito real.
+
+## V3 — Pseudo-rótulos com o filtro de confiança de Momeni et al. (2022): adaptação BSLCP → PHOENIX14
+
+Protocolo inductive do Renz (CVPRW 2021, fora da Base de Conhecimento; só código e números do README): cada modelo da V1 (época 50) rotula o TREINO do PHOENIX14 sem gabarito (4556 vídeos, `--extract_save_pseudo_labels 1 --pseudo_label_type PL`); fine-tuning a partir da V1 com os pseudo-rótulos (`--use_pseudo_labels --pretrained`), 50 épocas; avaliação no teste do PHOENIX14. Features do PHOENIX14 do I3D do BSLCP (`i3d_kinetics_bslcp_981`).
+Patch: `utils/filtro_momeni.py` + `--pl_limiar` no `main.py` + 3 linhas no `datasets/phoenix14.py` (0 = como os autores).
+DECISÕES PRÓPRIAS: fine-tuning (não do zero); com 2 classes, quadro vira 1 se p ≥ L, 0 se p ≤ 1−L e −100 (ignorado na loss) no meio; L = 0,5 equivale ao PL do Renz; L fixado nos valores do artigo (0,5 e 0,8).
+
+| Teste PHOENIX14, época 50 | mF1B sem corte (s0/s1/s2) | mF1S sem corte (s0/s1/s2) | mF1B / mF1S com corte |
+|---|---|---|---|
+| Sem adaptação (V1) | 45,73 ± 1,29 (45,87/46,94/44,37) | 32,16 ± 1,40 (31,56/33,76/31,17) | 45,99 / 32,48 |
+| PL 0,5 | 47,20 ± 2,01 (47,24/49,18/45,17) | 31,42 ± 1,35 (30,43/32,96/30,87) | 47,55 / 31,86 |
+| PL 0,8 (Momeni) | 46,57 ± 1,71 (46,65/48,24/44,83) | 31,84 ± 1,83 (31,05/33,94/30,54) | 46,91 / 32,29 |
+| README Renz: PL inductive | — | — | 47,94 / 32,45 |
+| README Renz: supervisionado (teto) | — | — | 65,06 / 44,42 |
+
+Diferença pareada vs. sem adaptação (sem corte), mF1B: PL 0,5 +1,37/+2,24/+0,80 (média +1,47); PL 0,8 +0,78/+1,30/+0,46 (+0,85). mF1S: −0,74 e −0,32. Ganho consistente em sinal, mas < 2 dp; fecha ~8% (0,5) e ~4% (0,8) da distância até o teto. PL 0,5 reproduz o README.
+Hipótese não verificada para o 0,8 não ajudar: poucos quadros de fronteira passam de 0,8, e o filtro remove justamente as fronteiras.
+Logs: `~/dados/renz/exps/{predict_v3_semadapt_*,extrai_v3_pl_*,treino_v3_pl0{5,8}_*,predict_v3_pl0{5,8}_sem_corte_*}.log`.
+
+## Decisão da V3: ADAPTAR
+
+Pseudo-rótulo de fronteira por quadro, com ou sem filtro de confiança, adapta pouco entre línguas de sinais.
+
+DECISÕES PRÓPRIAS:
+1. No CCD-TAAL, não usar pseudo-rótulo de fronteira como estratégia principal; priorizar uma parte pequena anotada à mão (o teto supervisionado está ~18 pontos acima).
+2. Manter o filtro de Momeni para rótulos de sinal/categoria (multiclasse), seu uso original: Etapa 5 e cabeça de categorias.
+3. CMPL (Renz CVPRW 2021; README 53,57 / 33,82) fica só como nota: fora da Base de Conhecimento.

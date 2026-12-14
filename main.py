@@ -157,6 +157,8 @@ if __name__ == "__main__":
                         help='rastgoo = pós-processamento de Rastgoo et al. 2024 (Etapa 3, V2)')
     parser.add_argument('--rastgoo_limiar', default=0.51, type=float,
                         help='limiar de aceitação de Rastgoo (0,51 no artigo)')
+    parser.add_argument('--pl_limiar', default=0, type=float,
+                        help='filtro de confiança de Momeni 2022 nos pseudo-rótulos (0 = desligado; Etapa 3, V3)')
     parser.add_argument('--folder', default='', type=str, help="folder to save the results")
 
     ### viz

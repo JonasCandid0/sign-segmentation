@@ -6,6 +6,7 @@ import numpy as np
 from utils.matlab import loadmat
 
 from self_labelling.changepoint_detection import get_CP_dict
+from utils.filtro_momeni import filtrar_confianca
 from utils.preprocess import gauss_dist, dilate_boundaries, filter_silence, find_boundaries, find_boundaries_eval
 
 
@@ -175,6 +176,9 @@ class phoenix14():
                     assert len(PL_labels)==len(self.features_dict[vid])
                 if args.pseudo_label_type == 'CP':
                     PL_labels = dilate_boundaries([PL_labels.tolist()])[0]
+                # V3 (Etapa 3): filtro de confiança de Momeni et al. (2022); --pl_limiar 0 = como os autores.
+                if getattr(args, 'pl_limiar', 0) > 0:
+                    PL_labels = filtrar_confianca(f'{PL_root}/{episode}/scores.pkl', args.pl_limiar, len(self.features_dict[vid]))
                 self.gt_dict[vid] = np.asarray(PL_labels)
             self.eval_gt_dict = self.gt_dict.copy()
 
