@@ -28,3 +28,34 @@
 ### Falta
 - Treinar o MS-TCN com 3 sementes e comparar com 68,68 / 47,71, com e sem corte.
 - Linha de base uniforme (`--uniform 1`), como na Tabela 2 do artigo.
+
+## Parte 2 — Treino próprio (V1, 3 sementes, época 50 fixada a priori)
+
+Comando: `main.py --action train --train_data bslcp --test_data bslcp --i3d_training i3d_kinetics_bslcp_981 --num_epochs 50 --seed {0,1,2} --folder v1` (1 GPU por semente, ~30 s/época). Hiperparâmetros padrão do código (4 estágios, 10 camadas, 64 mapas, bz 8, lr 5e-4, limiar 0,5).
+Predição sem corte: `--action predict --extract_set test --cut_endpoints 0 --pretrained .../seed_N/epoch-50.model`.
+
+| Teste BSLCP | mF1B | mF1S |
+|---|---|---|
+| Artigo (Renz 2021, média 3 sementes) | 68,68 | 47,71 |
+| Checkpoint público, com corte | 68,32 | 45,00 |
+| Checkpoint público, sem corte | 67,28 | 43,83 |
+| Nosso, com corte (s0/s1/s2: 65,06/65,11/65,87 e 49,24/50,72/50,13) | 65,35 ± 0,45 | 50,03 ± 0,75 |
+| Nosso, sem corte (s0/s1/s2: 64,14/64,21/64,96 e 48,47/50,02/49,32) | 64,44 ± 0,46 | 49,27 ± 0,78 |
+| Uniforme (`--uniform 1`), com e sem corte | 41,36 | 34,89 (artigo: 41,37 / 34,89) |
+
+Média ± desvio-padrão amostral. Logs: `~/dados/renz/exps/treino_seed{0,1,2}.log`, `predict_teste_sem_corte_seed{0,1,2}.log`, `predict_uniforme_corte{0,1}.log`.
+
+Diagnóstico (só leitura dos logs, sem seleção de época): o mF1B cai ao longo do treino (~70 nas épocas 5–8, ~68 nas 10–15, ~65 na 50) e o mF1S sobe e oscila muito entre épocas (ex.: semente 2, 41,12 na ép. 15). A diferença com o artigo (−3,3 mF1B, +2,3 mF1S) é compatível com a época/critério de parada dos autores, que não está claro no artigo — hipótese, não verificada.
+
+Problemas encontrados:
+- `--extract_set` tem padrão `train` no modo predict: as pastas `exps/v1_sem_corte_seed{0,1}` avaliaram o TREINO e são inválidas (não usar).
+- Bug original em `eval.py` (`get_boundary_metric`, linha 187): quebra quando há fronteira prevista e nenhuma no gabarito (`np.min` de matriz vazia). Não ocorreu no teste; não corrigido.
+
+## Decisão da V1: LEVAR
+
+Porte e métricas validados (checkpoint público e uniforme batem com o publicado); treino próprio reproduz o resultado qualitativo, com sementes estáveis.
+
+DECISÕES PRÓPRIAS:
+1. Referência para V2–V4: os nossos 3 modelos da época 50 (não o checkpoint público), pois as versões seguintes retreinam.
+2. Métrica principal sem corte (o corte usa o gabarito); com corte só para comparar com o artigo.
+3. Para o modelo próprio (Etapa 5+): escolher época/parada num conjunto de validação, nunca no teste.
