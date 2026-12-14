@@ -59,3 +59,36 @@ DECISÕES PRÓPRIAS:
 1. Referência para V2–V4: os nossos 3 modelos da época 50 (não o checkpoint público), pois as versões seguintes retreinam.
 2. Métrica principal sem corte (o corte usa o gabarito); com corte só para comparar com o artigo.
 3. Para o modelo próprio (Etapa 5+): escolher época/parada num conjunto de validação, nunca no teste.
+
+## V2 — Pós-processamento de Rastgoo et al. (2024) sobre o MS-TCN da V1
+
+Mesmos 3 modelos da V1 (época 50), sem retreino. Patch: `utils/pos_rastgoo.py` chama `segmentar` de `reproducao_comum.pos_processamento.rastgoo` (mesma função da Etapa 2, via `PYTHONPATH=~/projetos/reproducao-comum`); opções `--postproc rastgoo --rastgoo_limiar L` no `main.py`; 4 linhas no `model.py` (padrão `none` = V1).
+DECISÃO PRÓPRIA: cada quadro é uma janela de tamanho 1 e passo 1, com o softmax de 2 classes do MS-TCN (dentro do sinal / fronteira); os segmentos da classe fronteira viram 1. Limiar fixado a priori no valor do artigo (0,51).
+
+| Teste BSLCP, época 50 | s0 | s1 | s2 | Média ± dp |
+|---|---|---|---|---|
+| V2 sem corte, mF1B | 64,22 | 64,17 | 64,94 | 64,44 ± 0,43 |
+| V2 sem corte, mF1S | 48,62 | 50,05 | 49,42 | 49,36 ± 0,72 |
+| V2 com corte, mF1B | 65,14 | 65,07 | 65,86 | 65,36 ± 0,44 |
+| V2 com corte, mF1S | 49,41 | 50,75 | 50,21 | 50,12 ± 0,67 |
+
+V2 − V1 por semente (sem corte): mF1B +0,08 / −0,04 / −0,02; mF1S +0,15 / +0,03 / +0,10. Abaixo da variação entre sementes: sem efeito.
+
+Sensibilidade ao limiar (sem corte; feita no TESTE, não serve para escolher):
+
+| Limiar | mF1B | mF1S |
+|---|---|---|
+| 0,6 | 64,40 ± 0,14 | 50,71 ± 0,74 |
+| 0,7 | 63,94 ± 0,10 | 52,35 ± 0,69 |
+| 0,8 | 62,76 ± 0,41 | 53,06 ± 0,33 |
+| 0,9 | 53,58 ± 3,71 | 44,89 ± 4,26 |
+
+Com 2 classes, limiar > 0,5 vira histerese (quadros de confiança média herdam o estado anterior): até 0,8 troca ~1,7 de mF1B por ~3,7 de mF1S (menos fronteiras falsas dentro de sinais); em 0,9 as fronteiras somem. Logs: `~/dados/renz/exps/predict_v2_*.log`.
+
+## Decisão da V2: ADAPTAR
+
+No limiar do artigo, a regra equivale a um limiar comum (sem efeito); com limiar livre, funciona como histerese e desloca o equilíbrio mF1B × mF1S.
+
+DECISÕES PRÓPRIAS:
+1. Levar a função como decodificador, com limiar escolhido em validação (nunca no teste).
+2. Testá-la na cabeça de categorias (multiclasse) do modelo final, onde a regra do rótulo repetido tem efeito real.

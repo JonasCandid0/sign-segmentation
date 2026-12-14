@@ -20,6 +20,7 @@ from utils.viz import viz_results_paper
 from utils.averagemeter import AverageMeter
 from utils.utils import torch_to_list, get_num_signs
 from eval import Metric
+from utils.pos_rastgoo import fronteiras_rastgoo
 
 
 class MultiStageModel(nn.Module):
@@ -233,6 +234,11 @@ class Trainer:
                         predicted = torch.tensor(np.where(np.asarray(pred_prob) > args.classification_threshold, 1, 0)).to(device)
                         gt = torch.tensor(gt_dict[vid]).to(device)
                         gt_eval = torch.tensor(gt_dict_dil[vid]).to(device)
+
+                    # V2 (Etapa 3): pós-processamento de Rastgoo et al. (2024) sobre a
+                    # probabilidade de fronteira; --postproc none (padrão) mantém a V1.
+                    if getattr(args, 'postproc', 'none') == 'rastgoo' and self.num_classes != 1:
+                        predicted = torch.tensor(fronteiras_rastgoo(pred_prob, args.rastgoo_limiar)).to(device)
 
                     if uniform:
                         num_signs = get_num_signs(gt_dict[vid])
