@@ -119,3 +119,34 @@ DECISÕES PRÓPRIAS:
 1. No CCD-TAAL, não usar pseudo-rótulo de fronteira como estratégia principal; priorizar uma parte pequena anotada à mão (o teto supervisionado está ~18 pontos acima).
 2. Manter o filtro de Momeni para rótulos de sinal/categoria (multiclasse), seu uso original: Etapa 5 e cabeça de categorias.
 3. CMPL (Renz CVPRW 2021; README 53,57 / 33,82) fica só como nota: fora da Base de Conhecimento.
+
+## V4 — Segmentador de Moryossef et al. (BIO de sinal e sentença), zero-shot no MINDS-Libras
+
+Fora da Base de Conhecimento (veio da revisão 2023–2026). Código e resultados no `reproducao-comum` (commit 3c1fc0d, tag `etapa3-v4`): `reproducao_comum/comparacao/pose_moryossef.py`, `scripts/etapa3_v4_moryossef.py`, `scripts/etapa3_v4_diagnostico.py`, `resultados/etapa3_v4/minds/`.
+Pacote `sign-language-segmentation` (repositório sign-language-processing/segmentation, commit 22ca3a6 de 29/04/2026), modelo embutido E169 (versão de 2026: CNN + Transformer, cabeças BIO de sinal e sentença; README: Sign IoU@50 0,652 no teste do DGS Corpus, contra 0,440 do modelo do artigo de 2023). Ambiente `moryossef` (Python 3.12, torch 2.15.0+cpu, pose-format 0.15.0).
+Não dá para retreinar (DGS Corpus e poses descritos como internos) nem rodar no BSLCP/PHOENIX14 (só temos features I3D): inferência sem treino no MINDS concatenado, no MESMO protocolo da Etapa 2 V2 (60 sequências, mesma semente de ordem, mesmo `metricas_renz`). Checagem: o uniforme repetiu exatamente a V2 (mF1B 6,71 / mF1S 71,07).
+DECISÕES PRÓPRIAS: `.pose` remontado dos `.npz` do MediaPipe da Etapa 2 (conversor testado: diferença 0,0 nas probabilidades do modelo no example.pose); cada vídeo em pixels com a própria resolução; fps da sequência = mediana; decodificação padrão de `segment_pose` (min_frames=3, merge_gap=0); CPU.
+
+Métricas de Renz: mF1B 6,23 / mF1S 0,41 (com corte 6,50 / 3,24); 1,22 segmentos por sinal; 27,0 sentenças por sequência. O mF1S zera porque o segmento verdadeiro é o vídeo inteiro (sinal + repouso) e o Moryossef recorta só o sinal (IoU < 0,4 mesmo acertando); o mF1B não é interpretável neste protocolo (uniforme 6,7).
+
+Diagnóstico "um segmento por vídeo" (DECISÃO PRÓPRIA, fora dos artigos): segmento atribuído ao vídeo que contém seu ponto médio; TP = vídeo com ≥ 1 segmento, FP = segmento a mais, FN = vídeo sem segmento.
+
+| MINDS concatenado | P | R | F1 | exatamente 1 por vídeo (%) |
+|---|---|---|---|---|
+| Uniforme (oráculo do nº de sinais) | 96,9 | 96,9 | 96,9 | 93,9 |
+| Moryossef zero-shot (DGS) | 47,8 | 58,4 | 52,6 | 21,7 |
+| Rastgoo I3D (Etapa 2 V2) | 67,2 ± 3,4 | 89,5 ± 0,7 | 76,7 ± 2,2 | 58,9 ± 1,2 |
+| Rastgoo MediaPipe + HaMeR | 52,4 ± 2,7 | 98,6 ± 0,2 | 68,4 ± 2,3 | 47,2 ± 4,2 |
+| Rastgoo HaMeR | 44,7 ± 0,6 | 98,2 ± 0,6 | 61,5 ± 0,6 | 40,7 ± 0,9 |
+| Rastgoo MediaPipe | 43,7 ± 1,3 | 98,2 ± 0,6 | 60,5 ± 1,1 | 30,2 ± 2,2 |
+
+O Moryossef perde 42% dos sinais e varia muito entre sinalizadores (0,43 a 2,21 segmentos por sinal). Comparação desigual: o classificador do Rastgoo foi treinado nos mesmos 20 sinais de Libras (outros sinalizadores); o Moryossef nunca viu Libras nem sinais isolados.
+
+## Decisão da V4: ADAPTAR
+
+Modelo pronto em zero-shot não serve para Libras; a formulação serve.
+
+DECISÕES PRÓPRIAS:
+1. Descartar o uso do modelo pré-treinado sem ajuste no CCD-TAAL.
+2. Levar a formulação: cabeças BIO de sinal e de sentença sobre poses do MediaPipe com velocidade, treinadas no CCD-TAAL; gera direto tiers de sinal e sentença do ELAN (o pacote já exporta `.eaf`). Respaldo na base só como apoio: BEACON (Zhang e Stefanov 2026, preprint).
+3. Limitação do protocolo: sinais isolados concatenados, sem coarticulação; fronteira verdadeira = corte entre vídeos.
