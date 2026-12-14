@@ -9,7 +9,7 @@ import numpy as np
 import cv2
 import seaborn as sns
 
-from zsvision.zs_utils import memcache
+from utils.matlab import memcache
 from utils.utils import get_labels_start_end_time
 from utils.preprocess import dilate_boundaries
 

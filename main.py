@@ -151,6 +151,8 @@ if __name__ == "__main__":
         )
 
     parser.add_argument('--num_in_frames', default=16, type=int)
+    parser.add_argument('--cut_endpoints', default=1, type=int, choices=[0, 1],
+                        help='1 = corte das pontas pelo gabarito, como os autores; 0 = sem corte')
     parser.add_argument('--folder', default='', type=str, help="folder to save the results")
 
     ### viz

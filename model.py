@@ -264,7 +264,9 @@ class Trainer:
                 epoch_loss += loss.item()
 
 
-                cut_endpoints = True
+                # Porte (Etapa 3): o corte usa o gabarito (gt_eval); --cut_endpoints 0 desliga
+                # (protocolo sem corte de Zhang e Stefanov 2026). Padrão 1 = como os autores.
+                cut_endpoints = bool(getattr(args, 'cut_endpoints', 1))
                 if cut_endpoints:
                     if sum(predicted[-2:]) > 0 and sum(gt_eval[-4:]) == 0:
                         for j in range(len(predicted)-1, 0, -1):

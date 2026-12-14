@@ -7,7 +7,7 @@ import seaborn as sns
 from pathlib import Path
 
 import ruptures as rpt
-from zsvision.zs_utils import loadmat
+from utils.matlab import loadmat
 
 
 def get_CP_dict(feature_dict, vid_list):

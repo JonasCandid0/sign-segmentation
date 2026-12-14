@@ -3,7 +3,7 @@ from pathlib import Path
 import pickle
 import numpy as np
 
-from zsvision.zs_utils import loadmat
+from utils.matlab import loadmat
 
 from self_labelling.changepoint_detection import get_CP_dict
 from utils.preprocess import gauss_dist, dilate_boundaries, filter_silence, find_boundaries, find_boundaries_eval
