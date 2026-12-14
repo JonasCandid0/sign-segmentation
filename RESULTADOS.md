@@ -2,9 +2,12 @@
 
 | Versão | O que é | Situação | Decisão |
 |---|---|---|---|
-| V1 | MS-TCN sobre I3D no BSL Corpus (Renz et al. 2021), com e sem o corte das pontas | Em andamento (porte e checkpoint público concluídos) | — |
+| V1 | MS-TCN sobre I3D no BSL Corpus (Renz et al. 2021), com e sem o corte das pontas | Concluída (`etapa3-v1`) | LEVAR (referência) |
+| V2 | Pós-processamento de Rastgoo et al. (2024) sobre o MS-TCN | Concluída (`etapa3-v2`) | ADAPTAR |
+| V3 | Pseudo-rótulos com o filtro de Momeni et al. (2022), BSLCP -> PHOENIX14 | Concluída (`etapa3-v3`; adendo de 14/12) | ADAPTAR |
+| V4 | Segmentador de Moryossef et al. zero-shot no MINDS (código no `reproducao-comum`) | Concluída (`etapa3-v4`) | ADAPTAR |
 
-## V1 — andamento
+## V1 — detalhes
 
 ### Parte 0: porte do código (concluída em 13/12/2026)
 - Fork JonasCandid0/sign-segmentation, branch master; base 29cc109 (autores); porte no commit 9d9944e.
@@ -150,3 +153,32 @@ DECISÕES PRÓPRIAS:
 1. Descartar o uso do modelo pré-treinado sem ajuste no CCD-TAAL.
 2. Levar a formulação: cabeças BIO de sinal e de sentença sobre poses do MediaPipe com velocidade, treinadas no CCD-TAAL; gera direto tiers de sinal e sentença do ELAN (o pacote já exporta `.eaf`). Respaldo na base só como apoio: BEACON (Zhang e Stefanov 2026, preprint).
 3. Limitação do protocolo: sinais isolados concatenados, sem coarticulação; fronteira verdadeira = corte entre vídeos.
+
+## V3 — adendo de 14/12/2026 (correções do dossiê)
+
+Fração retida pelo filtro 0,8, medida nos `scores.pkl` da extração (4556 vídeos, 572.520 quadros por semente; s0/s1/s2): fronteira = 12,4 / 12,4 / 12,9% dos quadros no PL 0,5; o 0,8 retém 55,9 / 58,7 / 53,5% das fronteiras e 90,5 / 90,1 / 89,4% dos quadros "dentro do sinal" (84,8–86,2% do total); entre os quadros retidos, a fronteira cai para 8,1 / 8,5 / 8,2%.
+Redação correta: o filtro de 0,8 remove desproporcionalmente a classe minoritária (medido); isso é compatível com o ganho menor do 0,8, mas a relação causal não foi testada, e a diferença 0,5 x 0,8 está dentro do ruído (< 2 dp). Os pesos de classe do treino (`--weights opt`) são recalculados a partir dos pseudo-rótulos (efeito não medido).
+Comparação com o teto refeita no mesmo protocolo (com corte): 45,99 -> 47,55 (0,5) e 46,91 (0,8); teto 65,06 do README do Renz (não reproduzido): ~8% e ~5% da distância. O texto anterior misturava ganhos sem corte com teto com corte.
+
+## Check-in 3 — Etapa 3 concluída (14/12/2026)
+
+| Versão | Resultado principal | Decisão |
+|---|---|---|
+| V1 | 64,44 ± 0,46 / 49,27 ± 0,78 sem corte; checkpoint público (68,32 / 45,00) e uniforme (41,36 / 34,89) batem com o publicado | LEVAR (referência; métrica sem corte; época na validação) |
+| V2 | Sem efeito no limiar 0,51; limiar maior vira histerese e troca mF1B por mF1S (sensibilidade no teste) | ADAPTAR (limiar na validação; cabeça de categorias) |
+| V3 | +1,47 (0,5) e +0,85 (0,8) mF1B sem corte, dentro do ruído; 0,8 retém ~56% das fronteiras (medido) | ADAPTAR (anotação manual de parte do CCD-TAAL; filtro para rótulos multiclasse) |
+| V4 | F1 de contagem por vídeo 52,6; perde 42% dos sinais | ADAPTAR (formulação BIO de sinal e sentença, treinada no CCD-TAAL) |
+
+Pendente, sem bloquear: Bull et al. (2021) com o BOBSL, quando a licença chegar.
+
+## PARA A METODOLOGIA (Etapa 3)
+
+V1. Como linha de base de segmentação, reproduzimos o MS-TCN de Renz et al. (2021) sobre features I3D no BSL Corpus. O código dos autores foi portado para PyTorch 2.11/CUDA 12.8 e ganhou a opção de desligar o corte das extremidades, que usa o gabarito; seguindo Zhang e Stefanov (2026), a métrica principal é sem corte. O checkpoint público reproduziu os valores publicados por Zhang e Stefanov (68,32 / 45,00 com corte) e a linha de base uniforme reproduziu o artigo (41,36 / 34,89). O treino próprio, com 3 sementes e a época 50 fixada a priori, obteve mF1B 64,44 ± 0,46 e mF1S 49,27 ± 0,78 sem corte; o mF1B decresce ao longo do treino, o que torna a escolha de época sensível e exige validação.
+
+V2. O pós-processamento de Rastgoo et al. (2024), aplicado às probabilidades de fronteira com o limiar do artigo (0,51), equivale a uma limiarização simples (diferença pareada máxima de 0,15 ponto). Limiares maiores fazem a regra funcionar como histerese e trocam mF1B por mF1S (até 0,8: −1,7 e +3,7), resultado obtido no teste e tratado só como sensibilidade.
+
+V3. Na adaptação BSLCP -> PHOENIX14 por pseudo-rótulos (protocolo indutivo do repositório de Renz et al., CVPRW 2021, fora da Base de Conhecimento), com o filtro de confiança de Momeni et al. (2022) nos limiares 0,5 e 0,8, o mF1B subiu de 45,73 para 47,20 e 46,57 (sem corte), ganhos consistentes em sinal mas inferiores a dois desvios-padrão. Com corte, os ganhos fecham ~8% e ~5% da distância até o modelo supervisionado publicado (65,06, não reproduzido). O filtro de 0,8 reteve ~56% dos quadros de fronteira e ~90% dos demais (medido), reduzindo a classe minoritária de ~12,5% para ~8,3% dos rótulos.
+
+V4. O segmentador BIO de Moryossef et al. (modelo de 2026, fora da Base de Conhecimento), sem treino, no MINDS-Libras concatenado e no mesmo protocolo da Etapa 2, obteve F1 de contagem por vídeo de 52,6 (revocação 58,4); as métricas de Renz não são interpretáveis nesse protocolo, em que o segmento de referência inclui o repouso.
+
+Decisões próprias e limitações de cada versão: ver as seções acima.
