@@ -51,7 +51,7 @@ Média ± desvio-padrão amostral. Logs: `~/dados/renz/exps/treino_seed{0,1,2}.l
 Diagnóstico (só leitura dos logs, sem seleção de época): o mF1B cai ao longo do treino (~70 nas épocas 5–8, ~68 nas 10–15, ~65 na 50) e o mF1S sobe e oscila muito entre épocas (ex.: semente 2, 41,12 na ép. 15). A diferença com o artigo (−3,3 mF1B, +2,3 mF1S) é compatível com a época/critério de parada dos autores, que não está claro no artigo — hipótese, não verificada.
 
 Problemas encontrados:
-- `--extract_set` tem padrão `train` no modo predict: as pastas `exps/v1_sem_corte_seed{0,1}` avaliaram o TREINO e são inválidas (não usar).
+- `--extract_set` tem padrão `train` no modo predict: as pastas `exps/v1_sem_corte_seed{0,1,2}` avaliaram o TREINO e são inválidas (não usar).
 - Bug original em `eval.py` (`get_boundary_metric`, linha 187): quebra quando há fronteira prevista e nenhuma no gabarito (`np.min` de matriz vazia). Não ocorreu no teste; não corrigido.
 
 ## Decisão da V1: LEVAR
